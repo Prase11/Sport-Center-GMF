@@ -9,7 +9,7 @@ const LABEL = {
   'no_show.propose': 'No-Show diajukan', 'no_show.review': 'No-Show diputuskan', 'restriction.create': 'Pembekuan dibuat', 'restriction.revoke': 'Pembekuan dicabut',
   'quota.lock': 'Kuota dikunci', 'block.create': 'Blokir dibuat', 'block.lift': 'Blokir dibuka', 'community.create': 'Jadwal komunitas ditambah',
   'community.end': 'Jadwal komunitas diakhiri', 'court.update': 'Lapangan diubah', 'department.update': 'Dinas diubah', 'settings.update': 'Pengaturan diubah',
-  'report.export': 'Laporan diekspor', 'clock.simulate': 'Jam simulasi diubah',
+  'report.export': 'Laporan diekspor', 'clock.simulate': 'Jam simulasi diubah', 'demo.reset': 'Data demo direset',
 }
 const rows = ref([])
 const search = ref('')

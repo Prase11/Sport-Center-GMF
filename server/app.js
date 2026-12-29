@@ -196,6 +196,7 @@ export function createApp({ db, clock, distDir, caFile }) {
   gsc.put('/departments/:id', async (req, res) => {
     await admin.updateDepartment(ctx(req), { ...req.body, id: idOf(req.params.id) }); res.json({ ok: true })
   })
+  gsc.post('/demo-reset', async (req, res) => res.json(await admin.resetDemo(ctx(req), { confirm: req.body?.confirm })))
   api.use('/admin', gsc)
 
   // ---- Admin Kebijakan ----

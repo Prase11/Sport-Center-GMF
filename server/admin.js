@@ -26,6 +26,25 @@ export async function lockDueQuotas(q, ctx) {
   const month = wibParts(now).month
   for (const m of [month, nextMonth(month)]) if (quotaIsDue(m, s, now)) await ensureQuota(q, m, s, ctx)
 }
+
+/**
+ * Mengosongkan semua booking beserta check-in dan pembekuannya. Hanya untuk demo.
+ * Kuota diubah lebih dulu supaya booking yang sedang diproses ditunggu selesai, lalu ikut terhapus.
+ */
+export const resetDemo = (ctx, { confirm }) => {
+  if (!ctx.clock.allowSimulation) throw new AppError('FORBIDDEN', 'Reset data demo tidak tersedia di mode produksi.', 403)
+  if (confirm !== 'RESET') throw invalid('Ketik RESET untuk melanjutkan')
+  return ctx.db.tx(async (q) => {
+    await q.query(`update department_quotas set consumed = 0`)
+    await q.query(`delete from restrictions`)
+    await q.query(`delete from checkins`)
+    await q.query(`delete from booking_slots`)
+    const bookings = (await q.query(`delete from bookings returning id`)).length
+    await audit(q, ctx, 'demo.reset', 'demo', 'booking', null, { bookings })
+    return { bookings }
+  })
+}
+
 const change = (ctx, fn) => ctx.db.tx(async (q) => {
   await lockDueQuotas(q, ctx)
   return fn(q)

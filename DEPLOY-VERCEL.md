@@ -20,7 +20,10 @@ Di Vercel: **Settings** → **Environment Variables** → tambah `GSC_DEMO_PASSW
 **Deployments** → menu `⋯` pada deployment terbaru → **Redeploy**. Saat halaman pertama kali dipakai login,
 server mengisi data contoh sendiri (bisa puluhan detik).
 
-Untuk mengulang data contoh (misalnya di hari demo): buka database di Neon → **SQL Editor**, jalankan
+Untuk mengosongkan booking sebelum demo: login sebagai admin → **Dashboard** → **Reset data demo**. Pegawai, akun, dinas,
+dan pengaturan tetap ada. Tombol ini tidak ada di mode produksi.
+
+Untuk mengulang seluruh data contoh dari awal: buka database di Neon → **SQL Editor**, jalankan
 `drop schema public cascade; create schema public;` lalu **Redeploy**. Perintah itu menghapus seluruh isi database.
 
 Dari laptop, `npm run seed` dengan `DATABASE_URL` dan `GSC_RESET_DB=yes` juga bisa, tetapi jaringan kantor

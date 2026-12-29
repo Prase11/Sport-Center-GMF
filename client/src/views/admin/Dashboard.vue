@@ -1,8 +1,9 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { api } from '../../api.js'
+import { api, post } from '../../api.js'
+import Dialog from '../../components/Dialog.vue'
 import { STATUS, hours, monthYear, number, shortName, wibDate } from '../../format.js'
-import { store } from '../../store.js'
+import { notify, store } from '../../store.js'
 
 const today = computed(() => wibDate(store.now))
 const month = computed(() => today.value.slice(0, 7))
@@ -21,6 +22,23 @@ async function load() {
     error.value = ''
   } catch (err) { error.value = err.message }
 }
+
+const resetting = ref(false)
+const typed = ref('')
+const busy = ref(false)
+const resetError = ref('')
+function openReset() { typed.value = ''; resetError.value = ''; resetting.value = true }
+async function resetDemo() {
+  busy.value = true
+  resetError.value = ''
+  try {
+    const { bookings: removed } = await post('/admin/demo-reset', { confirm: typed.value.trim().toUpperCase() })
+    notify(`Data demo direset. ${removed} booking dihapus.`)
+    resetting.value = false
+    load()
+  } catch (err) { resetError.value = err.message } finally { busy.value = false }
+}
+
 let timer
 onMounted(() => { load(); timer = setInterval(() => { if (!document.hidden) load() }, 30_000) })
 onUnmounted(() => clearInterval(timer))
@@ -38,6 +56,7 @@ onUnmounted(() => clearInterval(timer))
     <div class="row">
       <RouterLink class="btn primary" :to="{ path: '/admin/jadwal', query: { tab: 'blokir' } }">Blokir jadwal</RouterLink>
       <a class="btn" :href="`/api/staff/export?month=${month}`" download>Export Excel</a>
+      <button v-if="store.me.allowSimulation" class="btn danger" type="button" @click="openReset">Reset data demo</button>
     </div>
     <div class="split">
       <section class="card quota">
@@ -66,6 +85,11 @@ onUnmounted(() => clearInterval(timer))
       </section>
     </div>
   </template>
+  <Dialog v-if="resetting" title="Reset data demo?" confirm="Hapus semua booking" :busy="busy" :error="resetError" @confirm="resetDemo" @close="resetting = false">
+    <p>Semua booking, check-in, dan pembekuan dihapus permanen, untuk semua bulan. Kuota terpakai kembali ke 0.</p>
+    <p>Pegawai, akun, dinas, jadwal komunitas, dan pengaturan tetap ada.</p>
+    <label class="field">Ketik RESET untuk melanjutkan<input v-model="typed" autocomplete="off" autocapitalize="characters" spellcheck="false" required pattern="\s*[Rr][Ee][Ss][Ee][Tt]\s*" title="Ketik RESET" /></label>
+  </Dialog>
 </template>
 
 <style scoped>.quota { width: 400px; }</style>

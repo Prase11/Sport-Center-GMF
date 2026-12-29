@@ -3,7 +3,9 @@ import { before, test } from 'node:test'
 import request from 'supertest'
 import { createBlock, createCommunity, updateDepartment } from '../server/admin.js'
 import { createApp } from '../server/app.js'
-import { createBooking } from '../server/bookings.js'
+import { createBooking, rescheduleBooking } from '../server/bookings.js'
+import { checkIn, sweep } from '../server/checkin.js'
+import { reviewBooking } from '../server/noshow.js'
 import { createAuthSeed, DEMO_PASSWORD } from '../server/seed-accounts.js'
 import { book, fails, setup, wib } from './helpers.js'
 
@@ -37,6 +39,7 @@ test('setiap role hanya masuk ke fiturnya', async () => {
     ['post', '/admin/bookings/1/cancel', ['admin']],
     ['post', '/admin/bookings/1/flag', ['admin']],
     ['put', '/admin/departments/1', ['admin']],
+    ['post', '/admin/demo-reset', ['admin']],
     ['post', '/policy/reviews/1', ['kebijakan']],
     ['post', '/policy/restrictions/1/revoke', ['kebijakan']],
     ['get', '/policy/settings', ['kebijakan']],
@@ -112,4 +115,48 @@ test('perubahan headcount tidak menyentuh kuota yang terkunci, dan jadwal komuni
   await fails(createCommunity(ctx, community), 'HAS_BOOKINGS')
   await createCommunity(ctx, { ...community, effectiveFrom: '2027-02-01' })
   await fails(createCommunity(ctx, { ...community, effectiveFrom: '2027-03-01' }), 'OVERLAP')
+})
+
+test('reset data demo mengosongkan booking dan kuota terpakai, hanya untuk admin dan bukan di produksi', async () => {
+  const e = await setup()
+  await createAuthSeed(e.db, Object.entries(e.ids).map(([nik, id]) => ({ nik, id, name: `Pegawai ${nik}` })))
+  const demo = createApp(e)
+  const as = {}
+  for (const username of ['A', 'petugas', 'admin', 'kebijakan'])
+    as[username] = (await request(demo).post('/api/login').send({ username, password: DEMO_PASSWORD }).expect(200)).headers['set-cookie'][0]
+  const reset = (who, confirm, target = demo) => request(target).post('/api/admin/demo-reset').set('Cookie', as[who]).send({ confirm })
+  const count = async (table) => (await e.db.one(`select count(*)::int as n from ${table}`)).n
+
+  // Satu booking dipindah (menunjuk penggantinya), satu check-in, satu No-Show yang membekukan.
+  const old = await createBooking(e.ctx, book(e.ids.A))
+  const moved = await rescheduleBooking(e.ctx, { bookingId: old.id, employeeId: e.ids.A, ...book(e.ids.A, { startHour: 17 }) , courtId: 3, sport: 'Mini Soccer' })
+  const missed = await createBooking(e.ctx, book(e.ids.C))
+  await e.clock.set(wib('2027-01-06', 17, 5))
+  await checkIn(e.ctx, { code: moved.code, attendee: { type: 'booker' } })
+  await e.clock.set(wib('2027-01-06', 21))
+  await sweep(e)
+  await reviewBooking(e.ctx, { bookingId: missed.id, decision: 'no_show', reason: 'Tidak datang' })
+  assert.equal(await count('restrictions'), 1)
+  assert.equal(await count('checkins'), 1)
+
+  for (const who of ['A', 'petugas', 'kebijakan']) await reset(who, 'RESET').expect(403)
+  await reset('admin', 'reset').expect(400)
+  await reset('admin', undefined).expect(400)
+  const production = createApp({ ...e, clock: { ...e.clock, allowSimulation: false } })
+  await reset('admin', 'RESET', production).expect(403)
+  assert.equal(await count('bookings'), 3)
+
+  const kept = ['employees', 'accounts', 'departments', 'courts', 'community_schedules', 'department_quotas']
+  const before = await Promise.all(kept.map(count))
+  const audits = await count('audit_log')
+  assert.deepEqual((await reset('admin', 'RESET').expect(200)).body, { bookings: 3 })
+  for (const table of ['bookings', 'booking_slots', 'checkins', 'restrictions']) assert.equal(await count(table), 0, table)
+  assert.deepEqual(await Promise.all(kept.map(count)), before)
+  assert.deepEqual(await e.quota('TL'), { allocated: 200, consumed: 0 })
+  assert.equal(await count('audit_log'), audits + 1)
+  assert.equal((await e.db.one(`select action from audit_log order by id desc limit 1`)).action, 'demo.reset')
+
+  // Pegawai yang tadinya dibekukan bisa booking lagi.
+  await createBooking(e.ctx, book(e.ids.C, { date: '2027-01-07' }))
+  assert.equal((await e.quota('TJ')).consumed, 2)
 })

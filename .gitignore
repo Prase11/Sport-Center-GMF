@@ -1,0 +1,16 @@
+node_modules/
+dist/
+*.log
+
+# Data dan kunci lokal: jangan pernah dikirim
+data/
+certs/
+.env
+.env.*
+
+# Data pegawai asli dan dokumen internal
+*.xlsx
+*.xls
+*.csv
+*.docx
+.claude/

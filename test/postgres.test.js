@@ -10,6 +10,7 @@ import { fixedClock } from '../server/clock.js'
 import { openPostgres } from '../server/db.js'
 import { seedDemo } from '../server/seed.js'
 import { seedBase } from '../server/seed-base.js'
+import { seedOnline } from '../server/seed-online.js'
 import { book, fails, wib } from './helpers.js'
 
 const port = 54000 + Math.floor(Math.random() * 1000)
@@ -61,5 +62,26 @@ test('data contoh lengkap bisa dibuat di PostgreSQL dan login memakai password c
   assert.ok(result.employees > 100 && result.bookings > 20)
   assert.ok(await localProvider.verify(db, 'D0002', 'gsc12345'))
   assert.equal(await localProvider.verify(db, 'D0002', 'salah'), null)
+  await db.close()
+})
+
+test('server online mengisi data contoh sendiri sekali saja, dan mengulang bila terputus di tengah', async () => {
+  const db = await openPostgres(url, { reset: true, max: 1 })
+  const now = new Date('2026-12-14T07:30:00Z')
+  const count = async () => (await db.one(`select count(*)::int as n from employees`)).n
+
+  assert.equal(await seedOnline(db, now), 'seeded')
+  const total = await count()
+  assert.ok(total > 100)
+  assert.equal(await seedOnline(db, now), 'exists')
+
+  // Server lain sedang mengisi: jangan ikut mengisi.
+  await db.query(`update schema_meta set hash = $1 where id = 2`, [`started:${Date.now()}`])
+  await fails(seedOnline(db, now), 'SEEDING')
+
+  // Pengisian lama yang terputus diulang dari bersih.
+  await db.query(`update schema_meta set hash = 'started:0' where id = 2`)
+  assert.equal(await seedOnline(db, now), 'seeded')
+  assert.equal(await count(), total)
   await db.close()
 })

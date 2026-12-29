@@ -70,6 +70,7 @@ const serverRunning = (port) => new Promise((done) => {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const stop = (message) => { console.error(message); process.exit(1) }
+  if (process.env.DATABASE_URL) stop('Data pegawai asli hanya boleh dimasukkan ke laptop ini, bukan ke database online.')
   if (process.env.GSC_MODE === 'production') stop('Impor dengan password = nopeg tidak boleh dipakai di mode produksi.')
   if (await serverRunning(Number(process.env.PORT ?? 3000)))
     stop('Aplikasi sedang berjalan. Hentikan dulu (Ctrl+C), lalu ulangi npm run import.')

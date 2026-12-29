@@ -1,6 +1,7 @@
 import { hashPassword } from './auth.js'
 
-export const DEMO_PASSWORD = 'gsc12345'
+// Di server online, atur GSC_DEMO_PASSWORD agar tidak memakai password contoh yang diketahui umum.
+export const DEMO_PASSWORD = process.env.GSC_DEMO_PASSWORD || 'gsc12345'
 
 export async function createAuthSeed(db, employees) {
   const hash = await hashPassword(DEMO_PASSWORD) // satu hash untuk semua akun contoh

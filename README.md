@@ -61,6 +61,10 @@ Untuk kembali ke data contoh: `npm run seed`.
 Hapus sertifikat dari HP setelah pilot selesai. File `certs/gsc-ca.key` adalah kunci rahasia: jangan dibagikan.
 Jika alamat IP laptop berubah, nyalakan ulang aplikasi. Sertifikat server diperbarui sendiri dan HP tidak perlu memasang ulang.
 
+## Demo online (Vercel)
+
+Lihat [DEPLOY-VERCEL.md](DEPLOY-VERCEL.md).
+
 ## Struktur
 
 | Lokasi | Isi |

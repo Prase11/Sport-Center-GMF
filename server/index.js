@@ -6,7 +6,7 @@ import { createApp } from './app.js'
 import { ensureCertificates } from './cert.js'
 import { sweep } from './checkin.js'
 import { createClock } from './clock.js'
-import { openDb } from './db.js'
+import { openDatabase } from './db.js'
 import { seedDemo } from './seed.js'
 
 const PORT = Number(process.env.PORT ?? 3000)
@@ -30,7 +30,7 @@ try {
   process.exit(1)
 }
 
-const db = await openDb(resolve(process.env.GSC_DATA ?? 'data/db'))
+const db = await openDatabase(resolve(process.env.GSC_DATA ?? 'data/db'))
 if (local && !(await db.one(`select 1 as x from accounts limit 1`))) {
   console.log('Menyiapkan data contoh, mohon tunggu...')
   await seedDemo(db)

@@ -39,6 +39,8 @@ export function createApp({ db, clock, distDir, caFile }) {
   const ctx = (req) => ({ db, clock, actor: `${req.user.display_name} (${req.user.username})` })
 
   app.disable('x-powered-by')
+  // Di Vercel, alamat pengunjung dan https datang lewat proxy.
+  if (process.env.VERCEL) app.set('trust proxy', true)
   app.use((_req, res, next) => {
     res.set({
       'Content-Security-Policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
@@ -59,9 +61,13 @@ export function createApp({ db, clock, distDir, caFile }) {
   api.use(auth.required)
 
   // Status "perlu diperiksa" diperbarui paling sering tiap 5 detik, bukan di tiap permintaan.
+  // Kuota bulan yang window-nya sudah dibuka dikunci tiap 30 detik. Di server online tidak ada pencatat waktu tetap,
+  // jadi tugas ini ikut berjalan saat ada permintaan.
   let lastSweep = 0
+  let lastLock = 0
   api.use(async (_req, _res, next) => {
     if (Date.now() - lastSweep > 5000) { lastSweep = Date.now(); await sweep({ db, clock }) }
+    if (Date.now() - lastLock > 30_000) { lastLock = Date.now(); await db.tx((q) => admin.lockDueQuotas(q, { db, clock })) }
     next()
   })
 

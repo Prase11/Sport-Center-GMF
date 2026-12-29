@@ -8,7 +8,7 @@ import { createAuthSeed } from './seed-accounts.js'
 import { cancelBooking, createBooking } from './bookings.js'
 import { checkIn, sweep } from './checkin.js'
 import { fixedClock } from './clock.js'
-import { openDb } from './db.js'
+import { openDatabase } from './db.js'
 import { AppError } from './errors.js'
 import { reviewBooking } from './noshow.js'
 import { DEPARTMENTS, seedBase } from './seed-base.js'
@@ -127,13 +127,18 @@ const serverRunning = (port) => new Promise((done) => {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.env.GSC_MODE === 'production') { console.error('Data contoh tidak boleh dibuat di mode produksi.'); process.exit(1) }
-  if (await serverRunning(Number(process.env.PORT ?? 3000))) {
+  const online = Boolean(process.env.DATABASE_URL)
+  if (online && process.env.GSC_RESET_DB !== 'yes') {
+    console.error('DATABASE_URL terisi, jadi SEMUA data di database itu akan dihapus dan diganti data contoh.\nUlangi dengan GSC_RESET_DB=yes bila itu memang yang diinginkan.')
+    process.exit(1)
+  }
+  if (!online && await serverRunning(Number(process.env.PORT ?? 3000))) {
     console.error('Aplikasi sedang berjalan. Hentikan dulu (Ctrl+C), lalu ulangi npm run seed.')
     process.exit(1)
   }
   const dir = resolve(process.env.GSC_DATA ?? 'data/db')
-  rmSync(dir, { recursive: true, force: true })
-  const db = await openDb(dir)
+  if (!online) rmSync(dir, { recursive: true, force: true })
+  const db = await openDatabase(dir, { reset: true })
   const result = await seedDemo(db)
   await db.close()
   console.log(`Data contoh dibuat ulang: ${result.employees} pegawai, ${result.bookings} booking.`)

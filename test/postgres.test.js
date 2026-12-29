@@ -10,7 +10,7 @@ import { fixedClock } from '../server/clock.js'
 import { openPostgres } from '../server/db.js'
 import { seedDemo } from '../server/seed.js'
 import { seedBase } from '../server/seed-base.js'
-import { seedOnline } from '../server/seed-online.js'
+import { addDemoPeople, seedOnline } from '../server/seed-online.js'
 import { book, fails, wib } from './helpers.js'
 
 const port = 54000 + Math.floor(Math.random() * 1000)
@@ -83,5 +83,16 @@ test('server online mengisi data contoh sendiri sekali saja, dan mengulang bila 
   await db.query(`update schema_meta set hash = 'started:0' where id = 2`)
   assert.equal(await seedOnline(db, now), 'seeded')
   assert.equal(await count(), total)
+  await db.close()
+})
+
+test('beberapa peserta demo bisa ditambahkan dari pengaturan server tanpa mengisi ulang data', async () => {
+  const db = await openPostgres(url, { reset: true, max: 1 })
+  await seedOnline(db, new Date('2026-12-14T07:30:00Z'))
+  const list = '900001, Peserta Satu, tl; 900002,Peserta Dua,XX;rusak; D0002,Nama Lain,TL'
+  assert.equal(await addDemoPeople(db, list), 1)
+  assert.equal(await addDemoPeople(db, list), 0)
+  assert.ok(await localProvider.verify(db, '900001', 'gsc12345'))
+  assert.equal((await db.one(`select display_name from accounts where username = 'D0002'`)).display_name, 'Budi Santoso')
   await db.close()
 })

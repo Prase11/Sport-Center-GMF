@@ -26,6 +26,17 @@ Untuk mengulang data contoh (misalnya di hari demo): buka database di Neon → *
 Dari laptop, `npm run seed` dengan `DATABASE_URL` dan `GSC_RESET_DB=yes` juga bisa, tetapi jaringan kantor
 dapat memutus koneksi ke database.
 
+## Menambah beberapa peserta demo
+
+Di **Environment Variables**, tambah `GSC_DEMO_PEOPLE` dengan format `nopeg,Nama,Dinas`, dipisah titik koma:
+
+```
+100001,Nama Satu,TL;100002,Nama Dua,TJ
+```
+
+Lalu **Redeploy**. Login memakai nopeg itu dan `GSC_DEMO_PASSWORD`. Masukkan hanya orang yang setuju namanya tampil.
+Menghapus baris dari variabel tidak menghapus akunnya.
+
 ## Akun
 
 `D0001`, `D0002`, `D0006`, `petugas`, `admin`, `kebijakan`, semuanya memakai password yang Anda isi di langkah 2 (`GSC_DEMO_PASSWORD`).

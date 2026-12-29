@@ -85,7 +85,7 @@ const openDialog = (kind) => { dialog.value = kind; reason.value = ''; actionErr
             <tr v-for="b in rows" :key="b.id" class="pick" :class="{ selected: selected?.id === b.id }" @click="selected = b">
               <td><button type="button" class="link" @click.stop="selected = b">{{ b.code }}</button></td>
               <td>{{ shortName(b.employee_name) }} · {{ b.department }}</td><td v-if="tab !== 'today'">{{ shortDate(b.date) }}</td>
-              <td>{{ hours(b.start_hour, b.end_hour) }}</td><td>{{ b.court_short }}</td><td>{{ STATUS[b.status][0] }}</td>
+              <td>{{ hours(b.start_hour, b.end_hour) }}</td><td>{{ b.court_short }}</td><td><span class="badge" :class="STATUS[b.status][1]">{{ STATUS[b.status][0] }}</span></td>
             </tr>
           </tbody>
         </table>
@@ -104,7 +104,7 @@ const openDialog = (kind) => { dialog.value = kind; reason.value = ''; actionErr
         <div class="kv"><span>Olahraga</span><b>{{ selected.sport }}</b></div>
         <div class="kv"><span>Jadwal</span><b>{{ shortDate(selected.date) }}, {{ hours(selected.start_hour, selected.end_hour) }}</b></div>
         <div class="kv"><span>Jendela check-in</span><b>{{ clockTime(selected.checkin_from) }}–{{ clockTime(selected.checkin_to) }}</b></div>
-        <div class="kv"><span>Status</span><b>{{ STATUS[selected.status][0] }}</b></div>
+        <div class="kv"><span>Status</span><span class="badge" :class="STATUS[selected.status][1]">{{ STATUS[selected.status][0] }}</span></div>
         <template v-if="selected.verified_at">
           <div class="kv"><span>Yang hadir</span><b>{{ selected.attendee_name }}</b></div>
           <div class="kv"><span>Dicatat</span><b>{{ dateTime(selected.verified_at) }}<br />{{ selected.verified_by }}</b></div>

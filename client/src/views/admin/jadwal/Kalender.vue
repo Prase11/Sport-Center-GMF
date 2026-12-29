@@ -108,8 +108,8 @@ const weeks = computed(() => {
 .court { width: auto; padding: 5px 8px; font-size: 12px; }
 .grid.week { min-width: 720px; }
 .month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
-.month .head { text-align: center; font-size: 11px; font-weight: 600; }
+.month .head { text-align: center; font-size: 12px; font-weight: 600; }
 .cell { border: 1px solid var(--line); border-radius: 5px; background: #fff; padding: 8px; display: flex; flex-direction: column; gap: 6px; text-align: left; min-width: 0; }
 .cell:hover { border-color: var(--brand-light); }
-.cell small { font-size: 10px; color: var(--muted); }
+.cell small { font-size: 11px; color: var(--muted); }
 </style>

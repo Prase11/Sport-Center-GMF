@@ -61,6 +61,12 @@ function pick(courtId, slot) {
     picked.value = { courtId, hours: [...cur, h].sort((a, b) => a - b) }
   } else picked.value = { courtId, hours: [h] }
 }
+
+// Jam yang sudah selesai dilipat supaya slot yang masih bisa dipesan langsung terlihat. Jam yang sedang berjalan tetap tampil.
+const showPast = ref(false)
+const ended = (h) => new Date(`${date.value}T00:00:00+07:00`).getTime() + (h + 1) * 3600_000 <= store.now
+const endedCount = computed(() => day.value?.courts[0]?.slots.filter((s) => ended(s.hour)).length ?? 0)
+
 const isPicked = (courtId, h) => picked.value?.courtId === courtId && picked.value.hours.includes(h)
 const label = (courtId, slot) => {
   if (isPicked(courtId, slot.hour)) return 'Dipilih'
@@ -186,8 +192,11 @@ onUnmounted(() => clearInterval(timer))
       <div v-if="day" class="grid" :style="{ '--courts': courts.length }">
         <div class="time">Jam</div>
         <div v-for="c in courts" :key="c.id" class="head">{{ c.name.startsWith('Multi') ? c.name : c.short_name }}</div>
-        <template v-for="(_, i) in day.courts[0]?.slots" :key="i">
-          <div class="time">{{ hour(day.courts[0].slots[i].hour) }}</div>
+        <button v-if="endedCount" type="button" class="past-toggle" :aria-expanded="showPast" @click="showPast = !showPast">
+          {{ showPast ? 'Sembunyikan' : 'Tampilkan' }} {{ endedCount }} jam yang sudah lewat</button>
+        <template v-for="(first, i) in day.courts[0]?.slots" :key="i">
+          <template v-if="showPast || !ended(first.hour)">
+          <div class="time">{{ hour(first.hour) }}</div>
           <button v-for="c in day.courts" :key="c.courtId" type="button" class="slot"
             :class="[c.slots[i].state, { taken: c.slots[i].booker, mine: c.slots[i].mine, selected: isPicked(c.courtId, c.slots[i].hour) }]"
             :disabled="!canPick(c.slots[i]) || Boolean(blocker)" :aria-pressed="isPicked(c.courtId, c.slots[i].hour)"
@@ -198,6 +207,7 @@ onUnmounted(() => clearInterval(timer))
             </template>
             <template v-else>{{ label(c.courtId, c.slots[i]) }}</template>
           </button>
+          </template>
         </template>
       </div>
       <p v-else-if="!error" class="empty">Memuat jadwal…</p>
@@ -206,6 +216,7 @@ onUnmounted(() => clearInterval(timer))
     <aside class="card choice-card" :class="{ idle: !picked }">
       <h2 class="card-title">Pilihanmu</h2>
       <template v-if="picked && court">
+        <p class="brief">{{ court.short_name }} · {{ shortDate(date) }} · {{ hours(picked.hours[0], picked.hours.at(-1) + 1) }}</p>
         <div class="kv"><span>Pemesan</span><b>{{ store.me.name }} - {{ store.me.nik }} - {{ store.me.department }}</b></div>
         <div class="kv"><span>Lapangan</span><b>{{ court.short_name }}</b></div>
         <div class="kv"><span>Tanggal</span><b>{{ shortDate(date) }}</b></div>
@@ -226,10 +237,17 @@ onUnmounted(() => clearInterval(timer))
 <style scoped>
 .choice-card { width: 270px; }
 .calendar { gap: 8px; }
+.brief { display: none; font-weight: 600; }
+.grid .slot { min-height: 54px; }
+.slot.taken b { font-size: 13px; line-height: 16px; font-weight: 600; }
+.past-toggle { grid-column: 1 / -1; border: 1px dashed #cfcdd7; border-radius: 4px; background: none; color: var(--brand); font-size: 12px; font-weight: 500; padding: 10px; }
+.past-toggle:hover { border-color: var(--brand); }
 .war { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--brand-soft); color: #0b4a6e; border-radius: 6px; padding: 10px 14px; font-size: 12px; }
 .war strong { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {
   .choice-card { position: sticky; bottom: 0; box-shadow: 0 -4px 18px #21293b26; }
-  .choice-card.idle, .choice-card .note { display: none; }
+  .choice-card.idle, .choice-card .note, .choice-card .card-title, .choice-card .kv { display: none; }
+  .brief { display: block; }
+  .slot.taken b { font-size: 12px; line-height: 14px; }
 }
 </style>

@@ -76,7 +76,7 @@ onUnmounted(() => clearInterval(timer))
             <tbody>
               <tr v-for="b in bookings" :key="b.id">
                 <td>{{ b.code }}</td><td>{{ shortName(b.employee_name) }} · {{ b.department }}</td><td>{{ hours(b.start_hour, b.end_hour) }}</td>
-                <td>{{ b.court_short }}</td><td>{{ STATUS[b.status][0] }}</td>
+                <td>{{ b.court_short }}</td><td><span class="badge" :class="STATUS[b.status][1]">{{ STATUS[b.status][0] }}</span></td>
               </tr>
             </tbody>
           </table>

@@ -38,22 +38,24 @@ const frozen = computed(() => restrictions.value.filter((r) => r.month === month
       <div class="card stat"><span class="card-title">No-Show</span><strong>{{ pct(report.rates.noShow) }}</strong><span class="note">{{ report.counts.no_show }} dikonfirmasi, {{ report.counts.review }} diperiksa</span></div>
     </div>
     <div class="two">
-      <section class="card">
-        <h2 class="card-title">Utilisasi per lapangan</h2>
-        <div v-for="c in report.byCourt" :key="c.id" class="bar-row wide"><b>{{ c.name }}</b><div class="bar"><i :style="{ width: `${c.rate ?? 0}%` }" /></div><span>{{ c.booked }} / {{ c.capacity }} slot</span></div>
-      </section>
-      <section class="card">
-        <h2 class="card-title">Slot terpesan per jam</h2>
-        <div v-for="h in report.byHour" :key="h.hour" class="bar-row"><b>{{ hour(h.hour) }}</b><div class="bar"><i :style="{ width: `${(h.booked / peak) * 100}%` }" /></div><span>{{ h.booked }} slot</span></div>
-      </section>
+      <div class="col">
+        <section class="card">
+          <h2 class="card-title">Utilisasi per lapangan</h2>
+          <div v-for="c in report.byCourt" :key="c.id" class="bar-row wide"><b>{{ c.name }}</b><div class="bar"><i :style="{ width: `${c.rate ?? 0}%` }" /></div><span>{{ c.booked }} / {{ c.capacity }} slot</span></div>
+        </section>
+        <section class="card">
+          <h2 class="card-title">Slot terpesan per jam</h2>
+          <div v-for="h in report.byHour" :key="h.hour" class="bar-row"><b>{{ hour(h.hour) }}</b><div class="bar"><i :style="{ width: `${(h.booked / peak) * 100}%` }" /></div><span>{{ h.booked }} slot</span></div>
+        </section>
+        <section class="card">
+          <h2 class="card-title">Pegawai yang dibekukan bulan ini</h2>
+          <p v-if="!frozen.length" class="empty">Tidak ada pegawai yang dibekukan.</p>
+          <div v-for="r in frozen" :key="r.id" class="kv"><span>{{ r.employee }} · {{ r.department }}</span><b>{{ r.code }}</b></div>
+        </section>
+      </div>
       <section class="card">
         <h2 class="card-title">Pemakaian per dinas</h2>
         <div v-for="d in report.quota.departments" :key="d.id" class="bar-row"><b>{{ d.code }}</b><div class="bar"><i :style="{ width: `${d.allocated ? (d.consumed / d.allocated) * 100 : 0}%` }" /></div><span>{{ d.consumed }} / {{ d.allocated }}</span></div>
-      </section>
-      <section class="card">
-        <h2 class="card-title">Pegawai yang dibekukan bulan ini</h2>
-        <p v-if="!frozen.length" class="empty">Tidak ada pegawai yang dibekukan.</p>
-        <div v-for="r in frozen" :key="r.id" class="kv"><span>{{ r.employee }} · {{ r.department }}</span><b>{{ r.code }}</b></div>
       </section>
     </div>
   </template>
@@ -61,5 +63,6 @@ const frozen = computed(() => restrictions.value.filter((r) => r.month === month
 
 <style scoped>
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } }
 </style>

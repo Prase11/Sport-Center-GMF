@@ -12,6 +12,8 @@ function boot() {
     const db = await openPostgres(process.env.DATABASE_URL)
     // Data contoh diisi sendiri hanya bila password demo sudah diatur, supaya tidak memakai password yang diketahui umum.
     if (process.env.GSC_MODE !== 'production' && process.env.GSC_DEMO_PASSWORD) await seedOnline(db)
+    if (!(await db.one(`select 1 as x from accounts limit 1`)))
+      throw new AppError('NO_ACCOUNTS', 'Belum ada akun. Isi GSC_DEMO_PASSWORD di pengaturan Vercel, lalu Redeploy.', 503)
     const clock = await createClock(db, { allowSimulation: process.env.GSC_MODE !== 'production' })
     return createApp({ db, clock })
   })().catch((err) => { ready = undefined; throw err })
